@@ -48,16 +48,35 @@ public class TableBlockEntity extends BlockEntity {
     };
 
     public final IItemHandler externalHandler = new IItemHandler() {
-        @Override public int getSlots() { return 1; }
-        @Nonnull @Override public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(1); }
-        @Nonnull @Override public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) { return stack; }
+        @Override public int getSlots() { return 2; }
+
+        @Nonnull @Override public ItemStack getStackInSlot(int slot) {
+            return inventory.getStackInSlot(slot == 0 ? 1 : 0);
+        }
+
+        @Nonnull @Override public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
+            if (slot != 1 || !canAcceptMold(stack)) return stack;
+            if (!simulate) inventory.setStackInSlot(0, stack.copyWithCount(1));
+            return stack.copyWithCount(stack.getCount() - 1);
+        }
+
         @Nonnull @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (ejectCooldown > 0) return ItemStack.EMPTY;
+            if (slot != 0 || ejectCooldown > 0) return ItemStack.EMPTY;
             return inventory.extractItem(1, amount, simulate);
         }
+
         @Override public int getSlotLimit(int slot) { return 1; }
-        @Override public boolean isItemValid(int slot, @Nonnull ItemStack stack) { return false; }
+
+        @Override public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
+            return slot == 1 && HephaestusRecipeCache.isTableCast(level, stack);
+        }
     };
+
+    private boolean canAcceptMold(ItemStack stack) {
+        return !stack.isEmpty() && renderTimer <= 0 && renderResult.isEmpty()
+                && inventory.getStackInSlot(0).isEmpty() && inventory.getStackInSlot(1).isEmpty()
+                && tank.isEmpty() && HephaestusRecipeCache.isTableCast(level, stack);
+    }
 
     public final FluidTank tank = new FluidTank(10000) {
         @Override

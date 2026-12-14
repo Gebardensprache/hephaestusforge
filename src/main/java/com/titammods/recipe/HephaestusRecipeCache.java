@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class HephaestusRecipeCache {
+public class HephaestusRecipeCache {
 
     private static final int MAX_ENTRIES = 4096;
 
@@ -31,6 +31,8 @@ public final class HephaestusRecipeCache {
     private static final Map<StackKey, Optional<ModRecipes.MeltingRecipe>> MELTING = new ConcurrentHashMap<>();
     private static final Map<CastKey, List<ModRecipes.CastingTableRecipe>> TABLE = new ConcurrentHashMap<>();
     private static final Map<CastKey, List<ModRecipes.CastingBasinRecipe>> BASIN = new ConcurrentHashMap<>();
+    private static final Map<StackKey, Boolean> TABLE_CASTS = new ConcurrentHashMap<>();
+    private static final Map<StackKey, Boolean> BASIN_CASTS = new ConcurrentHashMap<>();
     private static volatile Map<Fluid, Integer> fuelTemperatures;
     private static RecipeManager recipeManager;
 
@@ -54,6 +56,8 @@ public final class HephaestusRecipeCache {
             MELTING.clear();
             TABLE.clear();
             BASIN.clear();
+            TABLE_CASTS.clear();
+            BASIN_CASTS.clear();
             fuelTemperatures = null;
         }
         return current;
@@ -176,5 +180,51 @@ public final class HephaestusRecipeCache {
             if (amount >= recipe.input().getAmount()) return recipe;
         }
         return null;
+    }
+
+    public static boolean isTableCast(@Nullable Level level, ItemStack stack) {
+        RecipeManager manager = validate(level);
+        if (manager == null || stack.isEmpty()) return false;
+        boolean useCache = !level.isClientSide();
+        StackKey key = key(stack);
+        Boolean cached = useCache ? TABLE_CASTS.get(key) : null;
+        if (cached == null) {
+            cached = false;
+            for (var holder : manager.getAllRecipesFor(ModRecipes.CASTING_TABLE_TYPE.get())) {
+                ModRecipes.CastingTableRecipe recipe = holder.value();
+                if (!recipe.cast().isEmpty() && recipe.cast().test(stack)) {
+                    cached = true;
+                    break;
+                }
+            }
+            if (useCache) {
+                limit(TABLE_CASTS);
+                TABLE_CASTS.put(key, cached);
+            }
+        }
+        return cached;
+    }
+
+    public static boolean isBasinCast(@Nullable Level level, ItemStack stack) {
+        RecipeManager manager = validate(level);
+        if (manager == null || stack.isEmpty()) return false;
+        boolean useCache = !level.isClientSide();
+        StackKey key = key(stack);
+        Boolean cached = useCache ? BASIN_CASTS.get(key) : null;
+        if (cached == null) {
+            cached = false;
+            for (var holder : manager.getAllRecipesFor(ModRecipes.CASTING_BASIN_TYPE.get())) {
+                ModRecipes.CastingBasinRecipe recipe = holder.value();
+                if (recipe.hasCast() && recipe.matchesCast(stack)) {
+                    cached = true;
+                    break;
+                }
+            }
+            if (useCache) {
+                limit(BASIN_CASTS);
+                BASIN_CASTS.put(key, cached);
+            }
+        }
+        return cached;
     }
 }

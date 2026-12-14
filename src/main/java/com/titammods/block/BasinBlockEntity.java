@@ -99,18 +99,36 @@ public class BasinBlockEntity extends BlockEntity {
     };
 
     public final IItemHandler externalItemHandler = new IItemHandler() {
-        @Override public int getSlots() { return 1; }
-        @Override public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(OUTPUT); }
-        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return stack; }
-        @Override public int getSlotLimit(int slot) { return inventory.getSlotLimit(OUTPUT); }
-        @Override public boolean isItemValid(int slot, ItemStack stack) { return false; }
+        @Override public int getSlots() { return 2; }
+
+        @Override public ItemStack getStackInSlot(int slot) {
+            return inventory.getStackInSlot(slot == 0 ? OUTPUT : CAST);
+        }
+
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (slot != 1 || !canAcceptCast(stack)) return stack;
+            if (!simulate) inventory.setStackInSlot(CAST, stack.copyWithCount(1));
+            return stack.copyWithCount(stack.getCount() - 1);
+        }
+
+        @Override public int getSlotLimit(int slot) { return slot == 0 ? inventory.getSlotLimit(OUTPUT) : 1; }
+
+        @Override public boolean isItemValid(int slot, ItemStack stack) {
+            return slot == 1 && HephaestusRecipeCache.isBasinCast(level, stack);
+        }
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (ejectCooldown > 0 || renderTimer > 0) return ItemStack.EMPTY;
+            if (slot != 0 || ejectCooldown > 0 || renderTimer > 0) return ItemStack.EMPTY;
             return inventory.extractItem(OUTPUT, amount, simulate);
         }
     };
+
+    private boolean canAcceptCast(ItemStack stack) {
+        return !stack.isEmpty() && renderTimer <= 0
+                && inventory.getStackInSlot(CAST).isEmpty() && inventory.getStackInSlot(OUTPUT).isEmpty()
+                && tank.isEmpty() && HephaestusRecipeCache.isBasinCast(level, stack);
+    }
 
     public BasinBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BASIN.get(), pos, state);
