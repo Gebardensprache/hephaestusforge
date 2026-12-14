@@ -25,6 +25,8 @@ public class DataGenerators {
         ModBlockTagsProvider blockTagsProvider = new ModBlockTagsProvider(packOutput, event.getLookupProvider(), existingFileHelper);
         generator.addProvider(event.includeServer(), blockTagsProvider);
 
+        generator.addProvider(event.includeServer(), new ModFluidTagsProvider(packOutput, event.getLookupProvider(), existingFileHelper));
+
         generator.addProvider(event.includeServer(), new ModItemTagsProvider(packOutput, event.getLookupProvider(), blockTagsProvider, existingFileHelper));
 
         generator.addProvider(event.includeServer(), ModLootTableProvider.create(packOutput, event.getLookupProvider()));

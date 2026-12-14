@@ -32,6 +32,7 @@ public class TableBlockEntity extends BlockEntity {
     public int coolingTime = 0;
     public ItemStack renderResult = ItemStack.EMPTY;
     public int renderTimer = 0;
+    public int ejectCooldown = 0;
     public int fillTarget = 0;
 
     public final ItemStackHandler inventory = new ItemStackHandler(2) {
@@ -51,6 +52,7 @@ public class TableBlockEntity extends BlockEntity {
         @Nonnull @Override public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(1); }
         @Nonnull @Override public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) { return stack; }
         @Nonnull @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (ejectCooldown > 0) return ItemStack.EMPTY;
             return inventory.extractItem(1, amount, simulate);
         }
         @Override public int getSlotLimit(int slot) { return 1; }
@@ -82,6 +84,10 @@ public class TableBlockEntity extends BlockEntity {
 
         @Override
         protected void onContentsChanged() {
+            if (fluid.isEmpty()) {
+                coolingTime = 0;
+                fillTarget  = 0;
+            }
             setChanged();
             if (level != null && !level.isClientSide) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
@@ -90,18 +96,18 @@ public class TableBlockEntity extends BlockEntity {
     };
 
     public final IFluidHandler externalFluidHandler = new IFluidHandler() {
-        @Override public int getTanks() { return 0; }
-        @Nonnull @Override public FluidStack getFluidInTank(int tank) { return FluidStack.EMPTY; }
-        @Override public int getTankCapacity(int tank) { return 0; }
-        @Override public boolean isFluidValid(int tank, @Nonnull FluidStack stack) { return false; }
-
-        @Override public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
-            return tank.fill(resource, action);
-        }
-
-        @Nonnull @Override public FluidStack drain(FluidStack resource, IFluidHandler.FluidAction action) { return FluidStack.EMPTY; }
-        @Nonnull @Override public FluidStack drain(int maxDrain, IFluidHandler.FluidAction action) { return FluidStack.EMPTY; }
+        @Override public int getTanks() { return 1; }
+        @Nonnull @Override public FluidStack getFluidInTank(int t) { return tank.getFluidInTank(t); }
+        @Override public int getTankCapacity(int t) { return tank.getTankCapacity(t); }
+        @Override public boolean isFluidValid(int t, @Nonnull FluidStack stack) { return tank.isFluidValid(t, stack); }
+        @Override public int fill(FluidStack resource, IFluidHandler.FluidAction action) { return tank.fill(resource, action); }
+        @Nonnull @Override public FluidStack drain(FluidStack resource, IFluidHandler.FluidAction action) { return tank.drain(resource, action); }
+        @Nonnull @Override public FluidStack drain(int maxDrain, IFluidHandler.FluidAction action) { return tank.drain(maxDrain, action); }
     };
+
+    public boolean isCooling() {
+        return renderTimer > 0 || (coolingTime > 0 && fillTarget > 0 && tank.getFluidAmount() >= fillTarget);
+    }
 
     public TableBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TABLE.get(), pos, state);
@@ -153,11 +159,14 @@ public class TableBlockEntity extends BlockEntity {
             if (renderTimer == 0) {
                 inventory.setStackInSlot(1, renderResult.copy());
                 renderResult = ItemStack.EMPTY;
+                ejectCooldown = 30;
                 setChanged();
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
             return;
         }
+
+        if (ejectCooldown > 0) ejectCooldown--;
 
         if (!inventory.getStackInSlot(1).isEmpty()) {
             coolingTime = 0;
@@ -190,8 +199,6 @@ public class TableBlockEntity extends BlockEntity {
                 setChanged();
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
-        } else {
-            coolingTime = 0;
         }
     }
 
@@ -203,6 +210,7 @@ public class TableBlockEntity extends BlockEntity {
         tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
         if (!renderResult.isEmpty()) tag.put("renderResult", renderResult.saveOptional(registries));
         tag.putInt("renderTimer", renderTimer);
+        tag.putInt("ejectCooldown", ejectCooldown);
         tag.putInt("fillTarget", fillTarget);
     }
 
@@ -215,6 +223,7 @@ public class TableBlockEntity extends BlockEntity {
         if (tag.contains("renderResult")) renderResult = ItemStack.parseOptional(registries, tag.getCompound("renderResult"));
         else renderResult = ItemStack.EMPTY;
         renderTimer = tag.getInt("renderTimer");
+        ejectCooldown = tag.getInt("ejectCooldown");
         fillTarget = tag.getInt("fillTarget");
     }
 

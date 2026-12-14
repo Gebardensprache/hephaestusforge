@@ -31,6 +31,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.common.conditions.NotCondition;
+import net.neoforged.neoforge.common.conditions.TagEmptyCondition;
 import net.neoforged.neoforge.common.conditions.IConditionBuilder;
 import net.neoforged.neoforge.common.conditions.WithConditions;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -149,6 +151,8 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         registerGem(output, ModFluids.MOLTEN_EMERALD.source.get(), 1200, "emerald", "storage_blocks/emerald", "gems/emerald", Items.EMERALD_BLOCK, Items.EMERALD);
         registerGem(output, ModFluids.MOLTEN_AMETHYST.source.get(), 1000, "amethyst", "", "gems/amethyst", Items.AMETHYST_BLOCK, Items.AMETHYST_SHARD, 360);
         registerGem(output, ModFluids.MOLTEN_QUARTZ.source.get(), 800, "quartz", "", "gems/quartz", Items.QUARTZ_BLOCK, Items.QUARTZ, 360);
+
+        registerCommonTagMelting(output);
 
         addMeltingItem(output, Items.GLOWSTONE,       HephaestusFluids.SETS.get(HephaestusFluids.Material.MOLTEN_GLOWSTONE).source.get(), 200, 800,  120, "misc/glowstone/block");
         addMeltingItem(output, Items.GLOWSTONE_DUST,  HephaestusFluids.SETS.get(HephaestusFluids.Material.MOLTEN_GLOWSTONE).source.get(),  50, 800,  60,  "misc/glowstone/dust");
@@ -422,6 +426,25 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         return ResourceLocation.fromNamespaceAndPath(namespace, path);
     }
 
+    private void registerCommonTagMelting(RecipeOutput output) {
+        int bt = 100;
+        ResourceLocation copper    = moltenId(HephaestusFluids.Material.MOLTEN_COPPER);
+        ResourceLocation iron      = moltenId(HephaestusFluids.Material.MOLTEN_IRON);
+        ResourceLocation gold      = moltenId(HephaestusFluids.Material.MOLTEN_GOLD);
+        ResourceLocation netherite = moltenId(HephaestusFluids.Material.MOLTEN_NETHERITE);
+        ResourceLocation diamond   = id(TitamMods.MODID, "molten_diamond");
+
+        addMeltingTagById(output.withConditions(tagPresent("dusts/copper")),    "dusts/copper",    copper,     90,  900, bt,     "metal/copper/dust");
+        addMeltingTagById(output.withConditions(tagPresent("dusts/iron")),      "dusts/iron",      iron,       90,  900, bt,     "metal/iron/dust");
+        addMeltingTagById(output.withConditions(tagPresent("dusts/gold")),      "dusts/gold",      gold,       90,  900, bt,     "metal/gold/dust");
+        addMeltingTagById(output.withConditions(tagPresent("dusts/netherite")), "dusts/netherite", netherite,  90, 2000, bt,     "metal/netherite/dust");
+        addMeltingTagById(output.withConditions(tagPresent("dusts/diamond")),   "dusts/diamond",   diamond,    90, 1400, 120,    "gem/diamond/dust");
+    }
+
+    private static ICondition tagPresent(String path) {
+        return new NotCondition(new TagEmptyCondition(ResourceLocation.fromNamespaceAndPath("c", path)));
+    }
+
     private void registerFtbMaterialsCompat(RecipeOutput output) {
         RecipeOutput ftbOutput = output.withConditions(modLoaded("ftbmaterials"));
         String mod = "ftbmaterials", prefix = "ftbmaterials_compat/";
@@ -450,7 +473,6 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
             ResourceLocation fluid = moltenId(HephaestusFluids.Material.valueOf("MOLTEN_" + name.toUpperCase()));
             String path = prefix + "metal/" + name + "/";
 
-            addMeltingTagById(ftbOutput, "dusts/"  + name, fluid,  90, 900, bt,     path + "dust");
             addMeltingTagById(ftbOutput, "plates/" + name, fluid,  90, 900, bt,     path + "plate");
             addMeltingTagById(ftbOutput, "gears/"  + name, fluid, 360, 900, bt * 2, path + "gear");
             addMeltingTagById(ftbOutput, "rods/"   + name, fluid,  45, 900, bt / 2, path + "rod");
@@ -472,7 +494,6 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         ResourceLocation netherite = moltenId(HephaestusFluids.Material.MOLTEN_NETHERITE);
         String netheritePath = prefix + "metal/netherite/";
         addMeltingTagById(ftbOutput, "nuggets/netherite", netherite,  10, 2000, bt / 3, netheritePath + "nugget");
-        addMeltingTagById(ftbOutput, "dusts/netherite",   netherite,  90, 2000, bt,     netheritePath + "dust");
         addMeltingTagById(ftbOutput, "plates/netherite",  netherite,  90, 2000, bt,     netheritePath + "plate");
         addMeltingTagById(ftbOutput, "gears/netherite",   netherite, 360, 2000, bt * 2, netheritePath + "gear");
         addMeltingTagById(ftbOutput, "rods/netherite",    netherite,  45, 2000, bt / 2, netheritePath + "rod");
@@ -706,8 +727,8 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         String mod = "neovitae", prefix = "neovitae_compat/";
 
         registerMetalById(modOutput, moltenId(HephaestusFluids.Material.MOLTEN_HELLFORGED), 1600, "hellforged",
-                id(mod, "hellforged_block"), id(mod, "ingot_hellforged"), null,
-                null, null, null, null, null, prefix);
+                id(mod, "hellforged_block"), id(mod, "ingot_hellforged"), id(mod, "raw_demonite"),
+                null, id(mod, "hellforged_dust"), null, null, null, prefix);
     }
 
     private void registerNodeworksCompat(RecipeOutput output) {

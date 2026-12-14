@@ -1,5 +1,7 @@
 package com.titammods.client.screen;
 
+import com.titammods.titamlib.fluid.FluidUnits;
+import com.titammods.titamlib.tooltip.TooltipKey;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.titammods.TitamMods;
 import com.titammods.block.SmelteryControllerBlockEntity;
@@ -226,7 +228,7 @@ public class SmelteryScreen extends AbstractContainerScreen<SmelteryMenu> {
                         tips.add(Component.translatable("gui.hephaestus.tank_free", free)
                                 .withStyle(ChatFormatting.DARK_GRAY));
                     } else {
-                        tips.add(Component.translatable("gui.hephaestus.shift_hint")
+                        tips.add(TooltipKey.SHIFT.hint("gui.hephaestus.shift_hint").copy()
                                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
                     }
                     graphics.renderComponentTooltip(font, tips, mouseX, mouseY);
@@ -307,7 +309,7 @@ public class SmelteryScreen extends AbstractContainerScreen<SmelteryMenu> {
         } else {
             tips.add(Component.translatable("gui.hephaestus.fluid_amount", amt, totalCap)
                     .withStyle(ChatFormatting.GRAY));
-            tips.add(Component.translatable("gui.hephaestus.shift_hint")
+            tips.add(TooltipKey.SHIFT.hint("gui.hephaestus.shift_hint").copy()
                     .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         }
         return tips;

@@ -13,6 +13,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import com.titammods.network.ModNetworking;
 import net.neoforged.fml.ModList;
 import com.titammods.registry.HephaestusFluids;
+import com.titammods.titamlib.recipe.RecipeSync;
 
 @Mod(TitamMods.MODID)
 public class TitamMods {
@@ -43,6 +44,12 @@ public class TitamMods {
 
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
+
+        RecipeSync.register(ModRecipes.MELTING_TYPE);
+        RecipeSync.register(ModRecipes.ALLOY_TYPE);
+        RecipeSync.register(ModRecipes.CASTING_TABLE_TYPE);
+        RecipeSync.register(ModRecipes.CASTING_BASIN_TYPE);
+        RecipeSync.register(ModRecipes.ENTITY_MELTING_TYPE);
 
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::registerCapabilities);

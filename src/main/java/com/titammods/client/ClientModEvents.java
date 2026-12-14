@@ -9,7 +9,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import com.titammods.setup.ModBlockEntities;
@@ -24,7 +23,8 @@ import com.titammods.client.render.BasinRenderer;
 import com.titammods.client.render.TableRenderer;
 import com.titammods.setup.ModBlocks;
 import com.titammods.registry.HephaestusFluids;
-import com.titammods.registry.fluids.MoltenFluidSet;
+import com.titammods.titamlib.client.FluidModels;
+import com.titammods.titamlib.fluid.FluidSet;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 @EventBusSubscriber(modid = TitamMods.MODID, value = Dist.CLIENT)
@@ -36,60 +36,38 @@ public class ClientModEvents {
         modEventBus.addListener(com.titammods.client.model.FluidTextureModel::onModifyBakingResult);
     }
 
+    private static final FluidModels.Unbaked MOLTEN_METAL_MODEL = FluidModels.tinted(
+            ResourceLocation.fromNamespaceAndPath(TitamMods.MODID, "fluid/liquid/molten_metal"),
+            ResourceLocation.fromNamespaceAndPath(TitamMods.MODID, "fluid/liquid/molten_metal_flow"));
+
     private static void onClientExtensions(RegisterClientExtensionsEvent event) {
         for (HephaestusFluids.Material material : HephaestusFluids.Material.values()) {
-            MoltenFluidSet set = HephaestusFluids.SETS.get(material);
+            FluidSet set = HephaestusFluids.SETS.get(material);
             if (set == null) continue;
-
-            final ResourceLocation still = material.texture == null
-                    ? ResourceLocation.fromNamespaceAndPath("hephaestus", "fluid/liquid/molten_metal")
-                    : ResourceLocation.fromNamespaceAndPath(TitamMods.MODID, material.texture + "/still");
-            final ResourceLocation flow = material.texture == null
-                    ? ResourceLocation.fromNamespaceAndPath("hephaestus", "fluid/liquid/molten_metal_flow")
-                    : ResourceLocation.fromNamespaceAndPath(TitamMods.MODID, material.texture + "/flowing");
-            final int tint = material.tint();
-
-            event.registerFluidType(new IClientFluidTypeExtensions() {
-                @Override
-                public ResourceLocation getStillTexture() { return still; }
-                @Override
-                public ResourceLocation getFlowingTexture() { return flow; }
-                @Override
-                public int getTintColor() { return tint; }
-                @Override
-                public int getTintColor(net.minecraft.world.level.material.FluidState state, net.minecraft.world.level.BlockAndTintGetter level, net.minecraft.core.BlockPos pos) {
-                    return tint;
-                }
-            }, set.fluidType.get());
+            if (material.texture != null) {
+                FluidModels.register(event, set, ResourceLocation.fromNamespaceAndPath(TitamMods.MODID, material.texture));
+            } else {
+                FluidModels.register(event, MOLTEN_METAL_MODEL, set);
+            }
         }
 
-        registerFluidExtensions(event, ModFluids.MOLTEN_COBALT, "ore/cobalt");
-        registerFluidExtensions(event, ModFluids.MOLTEN_QUARTZ, "ore/quartz");
-        registerFluidExtensions(event, ModFluids.MOLTEN_DIAMOND, "ore/diamond");
-        registerFluidExtensions(event, ModFluids.MOLTEN_EMERALD, "ore/emerald");
-        registerFluidExtensions(event, ModFluids.MOLTEN_AMETHYST, "ore/amethyst");
-
-        registerFluidExtensions(event, ModFluids.MOLTEN_BLAZE, "blaze");
+        FluidModels.register(event, ModFluids.MOLTEN_COBALT,   fluidId("fluid/molten/ore/cobalt"));
+        FluidModels.register(event, ModFluids.MOLTEN_QUARTZ,   fluidId("fluid/molten/ore/quartz"));
+        FluidModels.register(event, ModFluids.MOLTEN_DIAMOND,  fluidId("fluid/molten/ore/diamond"));
+        FluidModels.register(event, ModFluids.MOLTEN_EMERALD,  fluidId("fluid/molten/ore/emerald"));
+        FluidModels.register(event, ModFluids.MOLTEN_AMETHYST, fluidId("fluid/molten/ore/amethyst"));
+        FluidModels.register(event, ModFluids.MOLTEN_BLAZE,    fluidId("fluid/molten/blaze"));
     }
 
-    private static void registerFluidExtensions(RegisterClientExtensionsEvent event, ModFluids.MoltenFluid fluid, String path) {
-        event.registerFluidType(new IClientFluidTypeExtensions() {
-            private final ResourceLocation STILL = ResourceLocation.fromNamespaceAndPath(TitamMods.MODID, "fluid/molten/" + path + "/still");
-            private final ResourceLocation FLOWING = ResourceLocation.fromNamespaceAndPath(TitamMods.MODID, "fluid/molten/" + path + "/flowing");
-
-            @Override
-            public ResourceLocation getStillTexture() { return STILL; }
-
-            @Override
-            public ResourceLocation getFlowingTexture() { return FLOWING; }
-        }, fluid.type.get());
+    private static ResourceLocation fluidId(String path) {
+        return ResourceLocation.fromNamespaceAndPath(TitamMods.MODID, path);
     }
 
     @SuppressWarnings("deprecation")
     private static void onClientSetup(FMLClientSetupEvent event) {
 
         for (HephaestusFluids.Material material : HephaestusFluids.Material.values()) {
-            MoltenFluidSet set = HephaestusFluids.SETS.get(material);
+            FluidSet set = HephaestusFluids.SETS.get(material);
             if (set == null) continue;
 
             ItemBlockRenderTypes.setRenderLayer(set.source.get(), RenderType.translucent());
@@ -126,7 +104,7 @@ public class ClientModEvents {
     }
 
     @SuppressWarnings("deprecation")
-    private static void setFluidTranslucent(ModFluids.MoltenFluid fluid) {
+    private static void setFluidTranslucent(FluidSet fluid) {
         ItemBlockRenderTypes.setRenderLayer(fluid.source.get(), RenderType.translucent());
         ItemBlockRenderTypes.setRenderLayer(fluid.flowing.get(), RenderType.translucent());
     }
@@ -136,7 +114,7 @@ public class ClientModEvents {
         if (TitamMods.hasConflict) return;
 
         for (com.titammods.registry.HephaestusFluids.Material material : com.titammods.registry.HephaestusFluids.Material.values()) {
-            com.titammods.registry.fluids.MoltenFluidSet set = com.titammods.registry.HephaestusFluids.SETS.get(material);
+            FluidSet set = com.titammods.registry.HephaestusFluids.SETS.get(material);
             if (set == null) continue;
 
             event.register((stack, tintIndex) -> {

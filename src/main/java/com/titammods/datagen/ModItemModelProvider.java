@@ -55,13 +55,13 @@ public class ModItemModelProvider extends ItemModelProvider {
         }
     }
 
-    private void createFluidBucketvanilla(String name, ModFluids.MoltenFluid fluid) {
+    private void createFluidBucketvanilla(String name, com.titammods.titamlib.fluid.FluidSet fluid) {
         withExistingParent(name + "_bucket", net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("neoforge", "item/bucket"))
                 .customLoader(net.neoforged.neoforge.client.model.generators.loaders.DynamicFluidContainerModelBuilder::begin)
                 .fluid(fluid.source.get())
                 .applyFluidLuminosity(false);
     }
-    private void createFluidBucket(String name, com.titammods.registry.fluids.MoltenFluidSet fluidSet) {
+    private void createFluidBucket(String name, com.titammods.titamlib.fluid.FluidSet fluidSet) {
         withExistingParent(name + "_bucket", net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("neoforge", "item/bucket"))
                 .customLoader(net.neoforged.neoforge.client.model.generators.loaders.DynamicFluidContainerModelBuilder::begin)
                 .fluid(fluidSet.source.get())

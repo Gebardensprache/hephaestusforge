@@ -91,5 +91,9 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             tag(shardsTag).addOptional(shardId);
             tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "shards/" + name))).addOptional(shardId);
         }
+
+        ResourceLocation hellforgedDust = ResourceLocation.fromNamespaceAndPath("neovitae", "hellforged_dust");
+        tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "dusts"))).addOptional(hellforgedDust);
+        tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "dusts/hellforged"))).addOptional(hellforgedDust);
     }
 }

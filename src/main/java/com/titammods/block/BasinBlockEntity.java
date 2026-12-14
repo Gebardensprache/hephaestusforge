@@ -38,9 +38,6 @@ public class BasinBlockEntity extends BlockEntity {
     public int renderTimer   = 0;
     public int ejectCooldown = 0;
     public int fillTarget    = 0;
-    private boolean drainable = false;
-    private long lastFillTime = 0;
-    private int lastAmount    = 0;
 
     public final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
@@ -79,13 +76,10 @@ public class BasinBlockEntity extends BlockEntity {
 
         @Override
         protected void onContentsChanged() {
-            int amount = fluid.getAmount();
-            if (amount > lastAmount) {
-                drainable = false;
-                if (level != null) lastFillTime = level.getGameTime();
+            if (fluid.isEmpty()) {
+                coolingTime = 0;
+                fillTarget  = 0;
             }
-            if (amount == 0) drainable = false;
-            lastAmount = amount;
             setChanged();
             if (level != null && !level.isClientSide) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
@@ -100,17 +94,8 @@ public class BasinBlockEntity extends BlockEntity {
         @Override public boolean isFluidValid(int t, FluidStack stack) { return tank.isFluidValid(t, stack); }
         @Override public int fill(FluidStack resource, FluidAction action) { return tank.fill(resource, action); }
 
-        @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            if (!canExtractFluid()) return FluidStack.EMPTY;
-            return tank.drain(resource, action);
-        }
-
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            if (!canExtractFluid()) return FluidStack.EMPTY;
-            return tank.drain(maxDrain, action);
-        }
+        @Override public FluidStack drain(FluidStack resource, FluidAction action) { return tank.drain(resource, action); }
+        @Override public FluidStack drain(int maxDrain, FluidAction action) { return tank.drain(maxDrain, action); }
     };
 
     public final IItemHandler externalItemHandler = new IItemHandler() {
@@ -131,12 +116,8 @@ public class BasinBlockEntity extends BlockEntity {
         super(ModBlockEntities.BASIN.get(), pos, state);
     }
 
-    private boolean canExtractFluid() {
-        if (level == null || level.isClientSide) return false;
-        if (renderTimer > 0 || !inventory.getStackInSlot(OUTPUT).isEmpty()) return false;
-        FluidStack fluid = tank.getFluid();
-        if (!drainable || fluid.isEmpty()) return false;
-        return findRecipe(inventory.getStackInSlot(CAST), fluid.getFluid(), fluid.getAmount()) == null;
+    public boolean isCooling() {
+        return renderTimer > 0 || (coolingTime > 0 && fillTarget > 0 && tank.getFluidAmount() >= fillTarget);
     }
 
     public void dropContents() {
@@ -200,8 +181,6 @@ public class BasinBlockEntity extends BlockEntity {
         ModRecipes.CastingBasinRecipe matchedRecipe =
                 findRecipe(inventory.getStackInSlot(CAST), currentFluid.getFluid(), currentFluid.getAmount());
 
-        if (matchedRecipe == null && !drainable && level.getGameTime() - lastFillTime >= 20) drainable = true;
-
         if (matchedRecipe != null) {
             coolingTime++;
             if (coolingTime >= matchedRecipe.time()) {
@@ -216,8 +195,6 @@ public class BasinBlockEntity extends BlockEntity {
                 setChanged();
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
-        } else {
-            coolingTime = 0;
         }
     }
 
@@ -263,8 +240,6 @@ public class BasinBlockEntity extends BlockEntity {
             inventory.setStackInSlot(CAST, ItemStack.EMPTY);
         }
         tank.readFromNBT(registries, tag.getCompound("tank"));
-        lastAmount = tank.getFluidAmount();
-        drainable  = false;
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { CompoundTag tag = new CompoundTag(); saveAdditional(tag, registries); return tag; }

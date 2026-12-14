@@ -1,5 +1,7 @@
 package com.titammods.client.screen;
 
+import com.titammods.titamlib.fluid.FluidUnits;
+import com.titammods.titamlib.tooltip.TooltipKey;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.titammods.TitamMods;
 import com.titammods.menu.MelterMenu;
@@ -174,7 +176,7 @@ public class MelterScreen extends AbstractContainerScreen<MelterMenu> {
                 } else {
                     tooltip.add(Component.translatable("gui.hephaestus.fluid_amount", amount, cap)
                             .withStyle(ChatFormatting.GRAY));
-                    tooltip.add(Component.translatable("gui.hephaestus.shift_hint")
+                    tooltip.add(TooltipKey.SHIFT.hint("gui.hephaestus.shift_hint").copy()
                             .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
                 }
                 graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);

@@ -4,6 +4,7 @@ import com.titammods.TitamMods;
 import com.titammods.recipe.AlloyRecipe;
 import com.titammods.setup.ModBlocks;
 import com.titammods.setup.ModRecipes;
+import com.titammods.titamlib.client.ClientRecipes;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
@@ -11,7 +12,6 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import net.minecraft.world.item.ItemStack;
@@ -80,8 +80,8 @@ public class TitamModsJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        if (Minecraft.getInstance().level == null) return;
-        RecipeManager rm = Minecraft.getInstance().level.getRecipeManager();
+        RecipeManager rm = ClientRecipes.get();
+        if (rm == null) return;
 
         RecipeIdMap.clear();
         rm.getAllRecipesFor(ModRecipes.MELTING_TYPE.get())

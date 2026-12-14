@@ -57,6 +57,11 @@ neoForge {
 }
 
 repositories {
+    mavenLocal {
+        content {
+            includeGroup "com.titammods"
+        }
+    }
     maven {
         url = "https://maven.theillusivec4.top/"
     }
@@ -86,7 +91,16 @@ repositories {
     }
 }
 
+def titamlibArtifact = "titamlib-${minecraft_version}"
+def titamlibLocalRepo = repositories.findByName("MavenLocal")?.url ?: new File(System.getProperty("user.home"), ".m2/repository").toURI()
+def titamlibLocal = new File(new File(titamlibLocalRepo), "com/titammods/${titamlibArtifact}/${titamlib_version}/${titamlibArtifact}-${titamlib_version}.jar").exists()
 dependencies {
+    if (titamlibLocal || !project.hasProperty("titamlib_curse_file")) {
+        implementation "com.titammods:${titamlibArtifact}:${titamlib_version}"
+    } else {
+        implementation "curse.maven:titam-library-${titamlib_curse_project}:${titamlib_curse_file}"
+    }
+
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
     runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
     implementation("earth.terrarium.athena:athena-neoforge-1.21:${athena_version}")
@@ -102,7 +116,8 @@ tasks.withType(ProcessResources).configureEach {
             minecraft_version   : minecraft_version,
             neoforge_version    : neoforge_version,
             mod_id              : mod_id,
-            mod_version         : mod_version
+            mod_version         : mod_version,
+            titamlib_version    : titamlib_version
     ]
     inputs.properties replaceProperties
 
