@@ -176,9 +176,13 @@ public class TableBlockEntity extends BlockEntity {
         if (renderTimer > 0) {
             renderTimer--;
             if (renderTimer == 0) {
-                inventory.setStackInSlot(1, renderResult.copy());
+                if (inventory.getStackInSlot(0).isEmpty() && HephaestusRecipeCache.isTableCast(level, renderResult)) {
+                    inventory.setStackInSlot(0, renderResult.copyWithCount(1));
+                } else {
+                    inventory.setStackInSlot(1, renderResult.copy());
+                    ejectCooldown = 30;
+                }
                 renderResult = ItemStack.EMPTY;
-                ejectCooldown = 30;
                 setChanged();
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
