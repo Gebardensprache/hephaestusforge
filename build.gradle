@@ -91,15 +91,8 @@ repositories {
     }
 }
 
-def titamlibArtifact = "titamlib-${minecraft_version}"
-def titamlibLocalRepo = repositories.findByName("MavenLocal")?.url ?: new File(System.getProperty("user.home"), ".m2/repository").toURI()
-def titamlibLocal = new File(new File(titamlibLocalRepo), "com/titammods/${titamlibArtifact}/${titamlib_version}/${titamlibArtifact}-${titamlib_version}.jar").exists()
 dependencies {
-    if (titamlibLocal || !project.hasProperty("titamlib_curse_file")) {
-        implementation "com.titammods:${titamlibArtifact}:${titamlib_version}"
-    } else {
-        implementation "curse.maven:titam-library-${titamlib_curse_project}:${titamlib_curse_file}"
-    }
+    implementation "curse.maven:titam-library-1862541:10315360"
 
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
     runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
